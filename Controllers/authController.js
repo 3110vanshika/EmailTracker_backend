@@ -9,6 +9,7 @@ const generateToken = (id) => {
     });
 };
 
+// ==================== REGISTER ====================
 const register = async (req, res) => {
     try {
         const { name, email, password } = req.body;
@@ -16,14 +17,14 @@ const register = async (req, res) => {
         if (!name || !email || !password) {
             return res.status(400).json({
                 success: false,
-                message: 'Name, email and password are required'
+                message: 'Name, email, and password are required',
             });
         }
 
         if (password.length < 6) {
             return res.status(400).json({
                 success: false,
-                message: 'Password must be at least 6 characters'
+                message: 'Password must be at least 6 characters long',
             });
         }
 
@@ -32,7 +33,7 @@ const register = async (req, res) => {
         if (existingUser) {
             return res.status(400).json({
                 success: false,
-                message: 'User already exists with this email'
+                message: 'User already exists with this email',
             });
         }
 
@@ -44,7 +45,7 @@ const register = async (req, res) => {
         const user = await authModel.create({
             name,
             email,
-            password: hashedPassword
+            password: hashedPassword,
         });
 
         res.status(201).json({
@@ -53,21 +54,21 @@ const register = async (req, res) => {
                 _id: user._id,
                 name: user.name,
                 email: user.email,
-                token: generateToken(user._id)
+                token: generateToken(user._id),
             },
-            message: 'User registered successfully'
+            message: 'User registered successfully',
         });
-
     } catch (error) {
         console.error('Registration error:', error);
         res.status(500).json({
             success: false,
             message: 'Server error during registration',
-            error: error.message
+            error: error.message,
         });
     }
 };
 
+// ==================== LOGIN ====================
 const login = async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -75,25 +76,25 @@ const login = async (req, res) => {
         if (!email || !password) {
             return res.status(400).json({
                 success: false,
-                message: 'Email and password are required'
+                message: 'Email and password are required',
             });
         }
 
-        // Find user by email
+        // Find user by email and include password
         const user = await authModel.findOne({ email });
+        
         if (!user) {
             return res.status(401).json({
                 success: false,
-                message: 'Invalid email or password'
+                message: 'User not found, please register first',
             });
         }
 
-        // Check password
-        const isPasswordValid = await bcrypt.compare(password, user.password);
-        if (!isPasswordValid) {
-            return res.status(401).json({
+        const isPasswordMatch = await bcrypt.compare(password, user.password);
+        if (!isPasswordMatch) {
+            return res.status(400).json({
                 success: false,
-                message: 'Invalid email or password'
+                message: 'Invalid credentials',
             });
         }
 
@@ -103,62 +104,57 @@ const login = async (req, res) => {
                 _id: user._id,
                 name: user.name,
                 email: user.email,
-                token: generateToken(user._id)
+                token: generateToken(user._id),
             },
-            message: 'Login successful'
+            message: 'Login successful',
         });
-
     } catch (error) {
         console.error('Login error:', error);
         res.status(500).json({
             success: false,
             message: 'Server error during login',
-            error: error.message
+            error: error.message,
         });
     }
 };
 
-// @desc    Get user profile
-// @route   GET /api/auth/profile
-// @access  Private
+// ==================== GET PROFILE ====================
 const getProfile = async (req, res) => {
     try {
-        const user = await User.findById(req.user.id).select('-password');
-        
+        const user = await authModel.findById(req.user.id).select('-password');
+
         if (!user) {
             return res.status(404).json({
                 success: false,
-                message: 'User not found'
+                message: 'User not found',
             });
         }
 
         res.json({
             success: true,
             data: user,
-            message: 'Profile retrieved successfully'
+            message: 'Profile retrieved successfully',
         });
     } catch (error) {
         console.error('Profile error:', error);
         res.status(500).json({
             success: false,
             message: 'Server error while fetching profile',
-            error: error.message
+            error: error.message,
         });
     }
 };
 
-// @desc    Update user profile
-// @route   PUT /api/auth/profile
-// @access  Private
+// ==================== UPDATE PROFILE ====================
 const updateProfile = async (req, res) => {
     try {
         const { name, email } = req.body;
-        
-        const user = await User.findById(req.user.id);
+
+        const user = await authModel.findById(req.user.id);
         if (!user) {
             return res.status(404).json({
                 success: false,
-                message: 'User not found'
+                message: 'User not found',
             });
         }
 
@@ -172,47 +168,44 @@ const updateProfile = async (req, res) => {
             data: {
                 _id: user._id,
                 name: user.name,
-                email: user.email
+                email: user.email,
             },
-            message: 'Profile updated successfully'
+            message: 'Profile updated successfully',
         });
     } catch (error) {
         console.error('Update profile error:', error);
         res.status(500).json({
             success: false,
             message: 'Server error while updating profile',
-            error: error.message
+            error: error.message,
         });
     }
 };
 
-// @desc    Forgot password
-// @route   POST /api/auth/forgot-password
-// @access  Public
+// ==================== FORGOT PASSWORD ====================
 const forgotPassword = async (req, res) => {
     try {
         const { email } = req.body;
 
-        const user = await User.findOne({ email });
+        const user = await authModel.findOne({ email });
         if (!user) {
             return res.status(404).json({
                 success: false,
-                message: 'User not found with this email'
+                message: 'User not found with this email',
             });
         }
 
-        // Here you would typically send a reset email
-        // For now, we'll just return success
+        // You can add email logic here later
         res.json({
             success: true,
-            message: 'Password reset link sent to your email'
+            message: 'Password reset link sent to your email (mock)',
         });
     } catch (error) {
         console.error('Forgot password error:', error);
         res.status(500).json({
             success: false,
             message: 'Server error during forgot password',
-            error: error.message
+            error: error.message,
         });
     }
 };
@@ -222,5 +215,5 @@ module.exports = {
     login,
     getProfile,
     updateProfile,
-    forgotPassword
+    forgotPassword,
 };

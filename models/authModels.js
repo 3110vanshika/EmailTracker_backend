@@ -18,11 +18,17 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: [true, 'Please provide a password'],
         minlength: 6,
-        select: false
     }
 }, {
     timestamps: true
 });
+
+// Instance method to include password when needed
+userSchema.methods.toJSON = function() {
+    const obj = this.toObject();
+    delete obj.password;
+    return obj;
+};
 
 const User = mongoose.model('User', userSchema);
 
